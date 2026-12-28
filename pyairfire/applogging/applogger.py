@@ -3,9 +3,6 @@
 The two main purposes of this module are 1) to provide reusable logging setup
 code, and 2) to maintain and provide a reference to the client app's logger
 object
-
-Bugs:
- - duplicate logging
 """
 
 __author__      = "Joel Dubowy"
@@ -29,6 +26,9 @@ _logger = None
 
 def setup_logger(**options):
     """setup_logging: configures logger and its handler
+
+    Reconfiguring the same logger replaces the handler installed here.
+    Handlers supplied by the caller are left in place.
 
     Options:
      - enabled -- whether or not logging should write to handler; if not
@@ -67,6 +67,11 @@ def setup_logger(**options):
         if options.get('log_level'):
             handler.setLevel(options['log_level'])
             _logger.setLevel(options['log_level'])
+        for previous in _logger.handlers[:]:
+            if getattr(previous, '_pyairfire_handler', False):
+                _logger.removeHandler(previous)
+                previous.close()
+        handler._pyairfire_handler = True
         _logger.addHandler(handler)
     else:
         _logger = DummyLogger()
